@@ -1,31 +1,16 @@
+
 """Model Initialization File
 
 Configures the LLM model used throughout the course.
 
-Default: Anthropic claude-haiku-4-5 (fast, cheap, great for learning).
+Default: AWS Bedrock Claude Haiku 4.5 (fast, cost-effective, great for learning).
 
-═══════════════════════════════════════════════════════════════════════════
-  ⚠  IMPORTANT: install the matching extra BEFORE swapping providers
-═══════════════════════════════════════════════════════════════════════════
-
-  Provider              Install command              Already installed?
-  --------------------  ---------------------------  ---------------------
-  Anthropic (default)   -                            yes (default dep)
-  OpenAI                -                            yes (default dep)
-  Azure OpenAI          uv sync --extra azure        no - install first
-  AWS Bedrock           uv sync --extra bedrock      no - install first
-  Google Vertex/Gemini  uv sync --extra google       no - install first
-
-═══════════════════════════════════════════════════════════════════════════
-
-To swap providers:
-  1. Run the install command above (if needed).
-  2. Comment out the active model line(s) below.
-  3. Uncomment the section for your desired provider.
-  4. Set the provider's env vars in `.env` (see notes inline).
+AWS Bedrock credentials are loaded from .env:
+  AWS_BEARER_TOKEN_BEDROCK
+  AWS_DEFAULT_REGION
 """
 
-import os  # noqa: F401  # used in commented-out model examples below
+import os  # noqa: F401  # used in alternative model examples below
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -33,21 +18,42 @@ from dotenv import load_dotenv
 load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env", override=True)
 
 from langchain.chat_models import init_chat_model
+from langchain_aws import ChatBedrockConverse
+
 
 # ═══ Default Models ══════════════════════════════════════════════════════════
-# Workshop default: Anthropic claude-haiku-4-5, fast and cost-effective.
-# Requires ANTHROPIC_API_KEY in .env
-model = init_chat_model("anthropic:claude-haiku-4-5", timeout=60, max_retries=2)
 
-# A more capable model for steps that need stronger reasoning
-strong_model = init_chat_model(
-    "anthropic:claude-sonnet-5-5", timeout=120, max_retries=2
+# AWS Bedrock Claude Haiku 4.5
+model = ChatBedrockConverse(
+    model_id="au.anthropic.claude-haiku-4-5-20251001-v1:0",
+    region_name="ap-southeast-2",
+    temperature=0,
 )
 
+# A more capable model for steps that need stronger reasoning.
+# We will configure this after verifying a Sonnet inference profile.
+# Stronger model: Claude Sonnet 4.5
+
+sonnet_model = ChatBedrockConverse(
+
+    model_id="au.anthropic.claude-sonnet-4-6",
+
+    region_name="ap-southeast-2",
+
+    temperature=0,
+
+)
+
+
 # ═══ Alternative Models (comment out default above, uncomment one below) ═════
+
+# model = init_chat_model("anthropic:claude-haiku-4-5", timeout=60, max_retries=2)
+# strong_model = init_chat_model("anthropic:claude-sonnet-5-5", timeout=120, max_retries=2)
+
 # model = init_chat_model("anthropic:claude-sonnet-5-5")
 # model = init_chat_model("openai:gpt-6-luna", use_responses_api=True)
 # strong_model = init_chat_model("openai:gpt-6.1-sol", use_responses_api=True)
+
 
 # ═══ Open-Source / Alternative Hosted Models ══════════════════════════════════
 
@@ -82,6 +88,7 @@ strong_model = init_chat_model(
 
 
 # ═══ Cloud Provider Models (extra install required, see table above) ═════════
+
 # ─── Azure OpenAI ─────────────────────────────────────────────────────────────
 # Install first:  uv sync --extra azure
 # Requires AZURE_OPENAI_API_KEY, AZURE_OPENAI_ENDPOINT, OPENAI_API_VERSION in .env
@@ -92,9 +99,9 @@ strong_model = init_chat_model(
 
 
 # ─── AWS Bedrock ──────────────────────────────────────────────────────────────
-# Install first:  uv sync --extra bedrock
-# Requires AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY in .env
-# Set your region directly below (it isn't read from .env)
+# Already installed: langchain-aws
+# Uses AWS_BEARER_TOKEN_BEDROCK from .env
+# Region: ap-southeast-2
 #
 # from langchain_aws import ChatBedrockConverse
 # model = ChatBedrockConverse(model_id="anthropic.claude-sonnet-4-6", region_name="us-east-1")
